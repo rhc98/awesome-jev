@@ -164,7 +164,7 @@ What changed between the sets: the gate question names the qualifying relationsh
 
 ## 8. Cost and latency
 
-From the 3,683 v2 calls stored in `data/judgments.jsonl`, covering 2,209 repositories:
+From the 3,683 v2 calls stored in `data/judgments/`, covering 2,209 repositories:
 
 | | |
 |---|---|
@@ -185,7 +185,7 @@ The price is a secondary-source figure. A call costs about $0.00014, so the dail
 ## 10. Reproduce
 
 ```sh
-pnpm calibrate          # data/goldset.yaml × data/judgments.jsonl → data/calibration.json
+pnpm calibrate          # data/goldset.yaml × data/judgments/ → data/calibration.json
 pnpm curate && pnpm readme
 ```
 

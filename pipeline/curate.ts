@@ -8,6 +8,7 @@ import { join } from 'node:path'
 import { parse as parseYaml } from 'yaml'
 import type { RepoMeta } from './enrich.js'
 import type { Judgment } from './judge.js'
+import { readJudgments } from './lib/judgments.js'
 import { DATA, readJsonl, writeJson } from './lib/store.js'
 import { type CATEGORIES, QSET } from './questions.v2.js'
 
@@ -79,7 +80,7 @@ export type Entry = {
 }
 
 function main() {
-  const judgments = readJsonl<Judgment>(join(DATA, 'judgments.jsonl')).filter(j => j.qset === QSET)
+  const judgments = readJudgments().filter(j => j.qset === QSET)
   const latest = new Map<string, Judgment>()
   for (const j of judgments) latest.set(j.repo, j)
   const ovFile = join(DATA, 'overrides.yaml')

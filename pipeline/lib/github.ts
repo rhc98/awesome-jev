@@ -25,6 +25,16 @@ const MAX_SLEEP_MS = 15 * 60_000
 
 export type GhOpts = { accept?: string; raw?: boolean; allow404?: boolean }
 
+/** Whether a 403 is a takedown rather than a rate limit. Reads a clone, so the body stays usable. */
+async function isBlocked(res: Response): Promise<boolean> {
+  try {
+    const body = (await res.clone().json()) as { message?: string; block?: unknown }
+    return Boolean(body.block) || /access blocked/i.test(body.message ?? '')
+  } catch {
+    return false
+  }
+}
+
 /** GET with rate-limit aware retry. Returns parsed JSON (or text when raw). */
 export async function gh<T = any>(
   path: string,
@@ -65,6 +75,14 @@ export async function gh<T = any>(
     }
     if ((res.status === 404 || res.status === 409 || res.status === 422) && opts.allow404)
       return null
+    // GitHub answers for a repo it has taken down with 403 "Repository access blocked" (451 for
+    // a legal takedown). No wait lifts that, so it must not reach the rate-limit branch below:
+    // one such repo used to sleep the whole job into its timeout. To callers it is a gone repo.
+    if (res.status === 451 || (res.status === 403 && (await isBlocked(res)))) {
+      console.error(`  access blocked on ${url.pathname}`)
+      if (opts.allow404) return null
+      throw new Error(`GitHub ${res.status} ${url}: access blocked`)
+    }
     if (res.status === 403 || res.status === 429) {
       const reset = Number(res.headers.get('x-ratelimit-reset') ?? 0) * 1000
       const retryAfter = Number(res.headers.get('retry-after') ?? 0) * 1000

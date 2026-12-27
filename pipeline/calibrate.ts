@@ -15,7 +15,8 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parse as parseYaml } from 'yaml'
 import type { Judgment } from './judge.js'
-import { DATA, readJsonl, writeJson } from './lib/store.js'
+import { readJudgments } from './lib/judgments.js'
+import { DATA, writeJson } from './lib/store.js'
 import { QSET } from './questions.v2.js'
 
 type Gold = { genuine: boolean; category?: string; substance?: number; note?: string }
@@ -76,7 +77,7 @@ function main() {
   const file = join(DATA, 'goldset.yaml')
   if (!existsSync(file)) throw new Error('data/goldset.yaml missing')
   const gold: Record<string, Gold> = parseYaml(readFileSync(file, 'utf8')) ?? {}
-  const all = readJsonl<Judgment>(join(DATA, 'judgments.jsonl'))
+  const all = readJudgments()
   const latest = new Map<string, Judgment>()
   const byQset = new Map<string, Map<string, Judgment>>()
   for (const j of all) {

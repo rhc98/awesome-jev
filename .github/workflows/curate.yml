@@ -119,7 +119,8 @@ jobs:
           # data/submissions.yaml is deliberately absent: submission-intake.yml is its only
           # writer, and keeping the two file sets disjoint is what lets both jobs push to main
           # without ever conflicting on a rebase.
-          git add data/candidates.jsonl data/repos.jsonl data/judgments.jsonl data/curated.json README.md
+          # data/judgments is a directory so that a part started by this run is staged too.
+          git add data/candidates.jsonl data/repos.jsonl data/judgments data/curated.json README.md
           if git diff --cached --quiet; then
             echo "no changes"
             exit 0
