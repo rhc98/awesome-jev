@@ -1,6 +1,7 @@
 /**
  * Judge enriched repos with Jev. One systemOne call per repo, all questions in parallel.
- * Appends to data/judgments.jsonl (immutable log; latest per (repo, qset) wins downstream).
+ * Appends to data/judgments/ (immutable log, see lib/judgments.ts; latest per (repo, qset) wins
+ * downstream).
  */
 
 import { createHash } from 'node:crypto'
@@ -8,10 +9,10 @@ import { readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { TypeSafeClient } from '@typesafe-ai/sdk'
 import type { Enriched } from './enrich.js'
-import { appendJsonl, arg, DATA, readJson, readJsonl } from './lib/store.js'
+import { appendJudgment, readJudgments } from './lib/judgments.js'
+import { arg, DATA, readJson } from './lib/store.js'
 import { QSET, questions } from './questions.v2.js'
 
-const OUT = join(DATA, 'judgments.jsonl')
 const MODEL = 'jev-latest'
 
 export type Judgment = {
@@ -64,7 +65,7 @@ async function main() {
   const minStars = Number(arg('minStars') ?? 0)
 
   const client = new TypeSafeClient()
-  const prior = readJsonl<Judgment>(OUT).filter(j => j.qset === QSET)
+  const prior = readJudgments().filter(j => j.qset === QSET)
   const priorByRepo = new Map<string, Judgment>()
   for (const j of prior) priorByRepo.set(j.repo, j) // last write wins
 
@@ -111,7 +112,7 @@ async function main() {
           usage: res.usage ?? null,
           answers: res.answers,
         }
-        appendJsonl(OUT, [j])
+        appendJudgment(j)
         ok++
         const a = j.answers
         console.error(
